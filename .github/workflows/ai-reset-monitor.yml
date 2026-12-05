@@ -24,7 +24,10 @@ jobs:
 
       - name: Sync aihot.news resets to card JSON
         env:
-          CARD_AI_RESET_TOKEN: ${{ secrets.CARD_AI_RESET_TOKEN }}
-          CARD_ID: ${{ secrets.CARD_ID }}
+          # 全局共享（所有卡片任务共用）
           CARD_API_BASE: ${{ secrets.CARD_API_BASE }}
-        run: node push-resets.mjs
+          # 本任务专属（AI_RESET）
+          CARD_AI_RESET_API_BASE: ${{ secrets.CARD_AI_RESET_API_BASE }}
+          CARD_AI_RESET_ID: ${{ secrets.CARD_AI_RESET_ID }}
+          CARD_AI_RESET_TOKEN: ${{ secrets.CARD_AI_RESET_TOKEN }}
+        run: node tasks/ai-reset-monitor/push-resets.mjs

@@ -8,8 +8,8 @@
  *   - 使用单卡 Data Token（Authorization: Bearer wcd_...），免微信登录、长期有效、仅限读写本卡数据。
  *
  * 用法：
- *   # 方式 1：环境变量（推荐，避免密钥留在命令行历史）
- *   CARD_AI_RESET_TOKEN=wcd_你的密钥 CARD_ID=card_你的卡片ID CARD_API_BASE=https://your-domain.example node push-resets.mjs
+ *   # 方式 1：环境变量（推荐，按全局 + 任务前缀分类）
+ *   CARD_API_BASE=https://your-domain.example CARD_AI_RESET_ID=card_你的卡片ID CARD_AI_RESET_TOKEN=wcd_你的密钥 node push-resets.mjs
  *
  *   # 方式 2：命令行参数
  *   node push-resets.mjs --token wcd_你的密钥 --card card_你的卡片ID --api https://your-domain.example
@@ -17,10 +17,13 @@
  *   # 仅拉取转换并预览，不推送
  *   node push-resets.mjs --dry-run
  *
- * 环境变量：
- *   CARD_AI_RESET_TOKEN  单卡专属密钥（wcd_...，兼容 CARD_DATA_TOKEN）
- *   CARD_ID              目标卡片 ID（推送时必填）
- *   CARD_API_BASE        服务端地址（推送时必填）
+ * 环境变量（支持全局共享 + 单任务专属前缀）：
+ *   [全局共享]
+ *     CARD_API_BASE           服务端域名（所有卡片任务共用）
+ *   [本任务专属：AI_RESET]
+ *     CARD_AI_RESET_ID        目标卡片 ID（兼容 CARD_ID）
+ *     CARD_AI_RESET_TOKEN     单卡专属密钥 wcd_...（兼容 CARD_DATA_TOKEN）
+ *     CARD_AI_RESET_API_BASE  可选：单独覆盖本任务的服务端域名（不配则用全局 CARD_API_BASE）
  */
 import dns from 'node:dns';
 import fs from 'node:fs';
@@ -38,8 +41,8 @@ const FULL_HISTORY_TTL_MS = 10 * 60 * 1000;
 function parseArgs(argv) {
   const opts = {
     token: process.env.CARD_AI_RESET_TOKEN || process.env.CARD_DATA_TOKEN || '',
-    cardId: process.env.CARD_ID || '',
-    apiBase: process.env.CARD_API_BASE || '',
+    cardId: process.env.CARD_AI_RESET_ID || process.env.CARD_ID || '',
+    apiBase: process.env.CARD_AI_RESET_API_BASE || process.env.CARD_API_BASE || '',
     cacheDir: process.env.AIHOT_CACHE_DIR || path.join(os.tmpdir(), 'aihot-resets-cache'),
     out: '',
     dryRun: false,
@@ -405,7 +408,7 @@ async function main() {
     console.log(`AI 额度重置监控 · 独立 JSON 推送脚本（单页 Data Token 授权）
 
 用法：
-  CARD_AI_RESET_TOKEN=wcd_你的密钥 CARD_ID=card_xxx CARD_API_BASE=https://your-domain.example node push-resets.mjs
+  CARD_API_BASE=https://your-domain.example CARD_AI_RESET_ID=card_xxx CARD_AI_RESET_TOKEN=wcd_你的密钥 node push-resets.mjs
   node push-resets.mjs --token wcd_你的密钥 --card <cardId> --api <baseUrl> [--out data.json] [--dry-run] [--force-full]
 `);
     return;
@@ -416,10 +419,10 @@ async function main() {
       throw new Error('缺少单卡数据密钥：请通过环境变量 CARD_AI_RESET_TOKEN 或参数 --token 传入（加 --dry-run 可仅本地预览）');
     }
     if (!opts.cardId.trim()) {
-      throw new Error('缺少目标卡片 ID：请通过环境变量 CARD_ID 或参数 --card 传入');
+      throw new Error('缺少目标卡片 ID：请通过环境变量 CARD_AI_RESET_ID 或参数 --card 传入');
     }
     if (!opts.apiBase.trim()) {
-      throw new Error('缺少服务端地址：请通过环境变量 CARD_API_BASE 或参数 --api 传入');
+      throw new Error('缺少服务端地址：请通过环境变量 CARD_API_BASE（或 CARD_AI_RESET_API_BASE）或参数 --api 传入');
     }
   }
 
