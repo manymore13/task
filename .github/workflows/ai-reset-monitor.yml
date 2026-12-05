@@ -1,0 +1,30 @@
+name: AI Reset Monitor Sync
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ai-reset-monitor-sync
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Sync aihot.news resets to card JSON
+        env:
+          CARD_AI_RESET_TOKEN: ${{ secrets.CARD_AI_RESET_TOKEN }}
+          CARD_ID: ${{ secrets.CARD_ID }}
+          CARD_API_BASE: ${{ secrets.CARD_API_BASE }}
+        run: node push-resets.mjs
