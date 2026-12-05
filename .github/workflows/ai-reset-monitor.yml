@@ -2,7 +2,8 @@ name: AI Reset Monitor Sync
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    # 避开全球整点/半点高峰，每小时 13 分和 43 分错峰触发
+    - cron: '13,43 * * * *'
   workflow_dispatch:
 
 concurrency:
